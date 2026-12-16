@@ -166,6 +166,7 @@ body.open #bag{transform:none}body.open #shade{opacity:1;pointer-events:auto}
 #co{margin:6px 0 0}
 #toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 66px);left:50%;transform:translate(-50%,-20px);z-index:50;background:var(--g);color:var(--d);font-weight:800;font-size:13px;padding:10px 16px;border-radius:999px;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+#wall{background:linear-gradient(transparent,var(--d) 280px)}
 </style>
 </head>
 <body>
@@ -425,8 +426,11 @@ let gAcc=0,gN=0,gLevel=0,pr=Math.min(devicePixelRatio,2);
 function govern(dt,t){if(t<4)return;gAcc+=dt;gN++;if(gN<90)return;const avg=gAcc/gN;gAcc=0;gN=0;
  if(avg>.027&&gLevel<2){gLevel++;pr=gLevel===1?Math.min(pr,1.5):Math.min(pr,1.25);R.setPixelRatio(pr);R.setSize(W,H,false);if(gLevel===2){document.body.classList.add('lite');dust.m.opacity=0}}}
 const clock=new THREE.Clock();
+let fitS=1,fitY=.7;
+function storyFit(){const vh=2*(cam.position.z-.5)*Math.tan(cam.fov*Math.PI/360),top=80,bot=$('#story .bar').offsetTop-20,room=Math.max(120,bot-top);
+ fitS=Math.min(1.15,room/H*vh/2.75,vh*cam.aspect*.62/1.5);fitY=(.5-(top+bot)/2/H)*vh}
 function frame(){
- requestAnimationFrame(frame);
+ requestAnimationFrame(frame);storyFit();
  if(hidden||document.hidden)return;
  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,gb=1-Math.pow(.92,dt*60);setChap(st.k);govern(dt,t);pl.position.x=Math.sin(t*.7)*4;kick*=Math.pow(.93,dt*60);dustStep(dt,t);tx+=(gxr-tx)*.06;ty+=(gyr-ty)*.06;if(touched&&!hintGone){hintGone=1;gsap.to('#hint',{opacity:0,duration:.4,onComplete:()=>{const h=$('#hint');h&&h.remove()}})}
  if(!touched&&Date.now()-last>6000&&st.e<.05&&scrollY<innerHeight*.5)go(1);
@@ -434,7 +438,7 @@ function frame(){
  packs.forEach((m,i)=>{
   let o=((i-active+N/2)%N+N)%N-N/2;const a=Math.abs(o),isA=i===active,w=st.e;
   const h={x:o*1.6,y:.95,z:-a*1.2,s:a>1.5?.01:(a<.1?1+.07*kick:.72),ry:-o*.5+(a<.1?Math.sin(t*.8)*(i===6?.4:.2)+fl+kick*kdir*.9+tx*.35:0),rz:-o*.06,rx:a<.1?ty*.25:0};
-  const s={x:0,y:.7,z:.5,s:isA?1.3:.01,ry:st.p*Math.PI*4,rz:Math.sin(st.p*6)*.08,rx:0};
+  const s={x:0,y:fitY,z:.5,s:isA?fitS:.01,ry:st.p*Math.PI*4,rz:Math.sin(st.p*6)*.08,rx:0};
   const L=k=>h[k]+(s[k]-h[k])*w,f=1-Math.pow(.925,dt*60);
   m.position.x+=(L('x')-m.position.x)*f;m.position.y+=(L('y')+Math.sin(t+i)*.04-m.position.y)*f;m.position.z+=(L('z')-m.position.z)*f;
   m.scale.setScalar(m.scale.x+(L('s')-m.scale.x)*f);
@@ -554,11 +558,11 @@ async function start(){
  gsap.registerPlugin(ScrollTrigger);
  ScrollTrigger.config({ignoreMobileResize:true});
  gsap.utils.toArray('.page h2,.page .sub,.card,.gc,.bx,.moods button,.rinfo,.stage,.fchips,.page .miles').forEach(el=>gsap.from(el,{y:36,opacity:0,duration:.9,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 94%',once:true}}));
- ScrollTrigger.create({trigger:'#story',start:'top bottom',end:'top top',scrub:.7,onUpdate:s=>st.e=s.progress});
- ScrollTrigger.create({trigger:'#story',start:'top top',end:'bottom bottom',scrub:.7,onUpdate:s=>{
+ ScrollTrigger.create({trigger:'#story',start:'top bottom',end:'top top',scrub:true,onUpdate:s=>st.e=s.progress});
+ ScrollTrigger.create({trigger:'#story',start:'top top',end:'bottom bottom',scrub:true,onUpdate:s=>{
   st.p=s.progress;st.k=Math.min(3,Math.floor(s.progress*4));$('#barfill').style.width=s.progress*100+'%';
  }});
- ScrollTrigger.create({trigger:'#wall',start:'top 45%',onEnter:()=>{gsap.killTweensOf(cv);gsap.to(cv,{opacity:0,duration:.35,overwrite:true,onComplete:()=>{hidden=true}});gsap.to('#rings,#rays,#halo',{opacity:0,duration:.35,overwrite:true})},onLeaveBack:()=>{hidden=false;gsap.killTweensOf(cv);gsap.to(cv,{opacity:1,duration:.35,overwrite:true});gsap.to('#rings,#rays,#halo',{opacity:1,duration:.35,overwrite:true})}});
+ ScrollTrigger.create({trigger:'#wall',start:'top bottom',end:'top 40%',scrub:true,onUpdate:x=>{const o=1-x.progress;hidden=o<=0;gsap.set('#gl,#rings,#rays,#halo',{opacity:o})}});
  frame();
 }
 start();
