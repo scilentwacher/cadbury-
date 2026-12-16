@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;800;900&family=Pacifico&display=swap" rel="stylesheet">
 <style>
-:root{--c:#4b2a8b;--d:#2a1260;--g:#f4c542;--bc:#4b2a8b;--bd:#2a1260;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--c:#4b2a8b;--d:#2a1260;--g:#f4c542;--bc:#4b2a8b;--bd:#2a1260;box-sizing:border-box}
 *{box-sizing:border-box;margin:0}
 html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
-body{background:var(--d);color:#fff;font-family:Archivo,Arial,sans-serif;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+body{background:var(--d);color:#fff;font-family:Archivo,Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 body::after{content:"";position:fixed;inset:0;z-index:6;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
 .bgl{position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse at 50% 34%,var(--bc) 0,var(--bd) 72%),var(--bd);will-change:opacity}
 #bgB{opacity:0}
@@ -107,7 +107,7 @@ footer{position:relative;z-index:2;background:var(--d);padding:10px 16px 48px;fo
 .hp .clip,.rk .clip{position:absolute;left:50%;top:0;width:14px;height:34px;margin-left:-7px;border-radius:4px;background:linear-gradient(#f3f3f3,#8d8d8d);z-index:3;box-shadow:0 3px 5px #0008}
 .hp img{display:block;height:200px;width:auto;margin:20px auto 0;filter:drop-shadow(0 12px 12px #0009)}
 .hp .x{position:absolute;top:26px;right:-8px;width:28px;height:28px;border-radius:50%;border:1px solid #fff6;background:#000b;color:#fff;font-size:16px;line-height:1}
-.empty{position:absolute;top:44px;width:92px;height:180px;margin-left:-46px;border:2px dashed #fff3;border-radius:14px;display:grid;place-items:center;font-size:28px;opacity:.7}
+.stage .empty{position:absolute;top:44px;width:92px;height:180px;margin-left:-46px;border:2px dashed #fff3;border-radius:14px;display:grid;place-items:center;font-size:28px;opacity:.7;padding:0}
 .fchips{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;scrollbar-width:none}
 .fchips button{flex:none;padding:8px 14px;border-radius:999px;border:1px solid #fff3;background:#ffffff10;color:#fff;font-weight:800;font-size:12px}
 .fchips button.on{background:var(--g);color:var(--d);border-color:var(--g)}
@@ -373,9 +373,9 @@ function build(){
   const g=shape(K[i],DEPTH[i],i===6?'b':0),gb=shape(K[i],DEPTH[i],i===6?'bf':0),f=new THREE.Mesh(g,mkMat(i===6)),b=new THREE.Mesh(gb,mkMat(i===6));b.rotation.y=Math.PI;
   m.add(f,b);m.userData.f=f;m.userData.b=b;f.visible=b.visible=false;
   const s=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.5),new THREE.MeshBasicMaterial({map:sh,transparent:true,depthWrite:false}));S.add(s);shadows.push(s);
-  const load=()=>{const ready=()=>{if(i!==0)return;if(++loaded===2){$('#pct').textContent='100%';gsap.to('#loader',{opacity:0,duration:.5,onComplete:()=>$('#loader').remove()});intro()}else $('#pct').textContent='60%'};
-   makeTex(K[i],t=>{f.material.map=t;f.material.needsUpdate=true;f.visible=true;ready()});
-   makeTex(K[i],t=>{b.material.map=t;b.material.needsUpdate=true;b.visible=true;ready()},IMGB)};
+  const load=()=>{const slug=m.userData.cur||K[i];const ready=()=>{if(i!==0)return;if(++loaded===2){$('#pct').textContent='100%';gsap.to('#loader',{opacity:0,duration:.5,onComplete:()=>$('#loader').remove()});intro()}else $('#pct').textContent='60%'};
+   makeTex(slug,t=>{if((m.userData.cur||K[i])!==slug)return;f.material.map=t;f.material.needsUpdate=true;f.visible=true;ready()});
+   makeTex(slug,t=>{if((m.userData.cur||K[i])!==slug)return;b.material.map=t;b.material.needsUpdate=true;b.visible=true;ready()},IMGB)};
   i===0?load():setTimeout(load,500+i*180);
  });
 }
@@ -384,8 +384,8 @@ function intro(){gsap.from('header',{y:-30,opacity:0,duration:.7,ease:'power3.ou
  gsap.from('.arrow,.demo,#hint',{opacity:0,duration:.8,delay:.6})}
 function setVar(slug){const m=packs[active],f=m.userData.f;if(!f)return;last=Date.now();m.userData.cur=slug;showPrice();
  const g=shape(slug,DEPTH[active],active===6?'b':0),gb=shape(slug,DEPTH[active],active===6?'bf':0);f.geometry.dispose();m.userData.b.geometry.dispose();f.geometry=g;m.userData.b.geometry=gb;
- makeTex(slug,t=>{f.material.map=t;f.material.needsUpdate=true});
- makeTex(slug,t=>{const bm=m.userData.b.material;bm.map=t;bm.needsUpdate=true},IMGB);
+ makeTex(slug,t=>{if(m.userData.cur!==slug)return;f.material.map=t;f.material.needsUpdate=true;f.visible=true});
+ makeTex(slug,t=>{if(m.userData.cur!==slug)return;const bm=m.userData.b.material;bm.map=t;bm.needsUpdate=true;m.userData.b.visible=true},IMGB);
  $('#name').textContent=label(slug)}
 function chips(){const k=K[active],cur=packs[active]?.userData.cur||k,box=$('#vars');box.innerHTML='';
  [k,...(VAR[k]||[])].forEach(s=>{const im=new Image();im.src=IMGT[s];if(s===cur)im.className='on';
@@ -417,8 +417,9 @@ P.forEach(()=>$('#dots').appendChild(document.createElement('i')));
 $('#prev').onclick=()=>{touched=true;go(-1)};$('#next').onclick=()=>{touched=true;go(1)};
 $('#flip').onclick=()=>{touched=true;flipT=flipT?0:Math.PI;$('#flip').textContent=flipT?'Front ↺':'Flip ↻'};
 let sx=null;const hero=$('#hero');
-hero.addEventListener('pointerdown',e=>sx=e.clientX);
+hero.addEventListener('pointerdown',e=>{if(e.target.closest('.vars,.sizes,button'))return;sx=e.clientX});
 hero.addEventListener('pointerup',e=>{if(sx!==null&&Math.abs(e.clientX-sx)>40){touched=true;go(e.clientX<sx?1:-1)}sx=null});
+hero.addEventListener('pointercancel',()=>{sx=null});
 
 let gAcc=0,gN=0,gLevel=0,pr=Math.min(devicePixelRatio,2);
 function govern(dt,t){if(t<4)return;gAcc+=dt;gN++;if(gN<90)return;const avg=gAcc/gN;gAcc=0;gN=0;
@@ -444,7 +445,8 @@ function frame(){
  });
  R.render(S,cam);
 }
-addEventListener('resize',()=>{if(cv.clientWidth!==W){W=cv.clientWidth;H=cv.clientHeight;R.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}});
+function fit(){const w=cv.clientWidth,h=cv.clientHeight;if(w&&h&&(w!==W||h!==H)){W=w;H=h;R.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}}
+addEventListener('resize',fit);if(window.ResizeObserver)new ResizeObserver(fit).observe(cv);
 
 function flushPerk(d){toast(perkMsg||d);perkMsg=''}
 let tt;function toast(s){const e=$('#toast');e.textContent=s;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),1500)}
@@ -470,7 +472,7 @@ function renderBag(){
  $('#sum').innerHTML=ks.length?`<div class="row"><span>Subtotal</span><span>${rs(sub)}</span></div>${disc?`<div class="row"><span>Collector bonus −10%</span><span>−${rs(disc)}</span></div>`:`<p class="note">Add all ${N} flavours to unlock 10% off.</p>`}${par.size>=3?'<div class="row"><span>🎁 Free gift wrap</span><span>Free</span></div>':''}${par.size>=5?'<div class="row"><span>💌 Note card</span><span>Free</span></div>':''}${par.size>=7?'<div class="row"><span>🏆 Collector badge</span><span>Unlocked</span></div>':''}<div class="row t"><span>Total</span><span>${rs(sub-disc)}</span></div>`:'';
  $('#co').style.display=ks.length?'block':'none';
 }
-$('#items').onclick=e=>{const b=e.target.closest('button');if(!b)return;bag[b.dataset.k]+=+b.dataset.d;renderBag()};
+$('#items').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;bag[k]=(bag[k]||0)+ +b.dataset.d;if(bag[k]<=0)delete bag[k];renderBag()};
 $('#bagBtn').onclick=()=>{document.body.classList.add('open');touched=true};
 $('#shade').onclick=()=>document.body.classList.remove('open');
 $('#add').onclick=()=>{touched=true;const s=curSlug();add(keyOf(s,selIdx(s)),1,false,$('#add'))};
@@ -556,8 +558,7 @@ async function start(){
  ScrollTrigger.create({trigger:'#story',start:'top top',end:'bottom bottom',scrub:.7,onUpdate:s=>{
   st.p=s.progress;st.k=Math.min(3,Math.floor(s.progress*4));$('#barfill').style.width=s.progress*100+'%';
  }});
- ScrollTrigger.create({trigger:'#wall',start:'top 85%',onEnter:()=>gsap.to(cv,{opacity:0,duration:.4,onComplete:()=>hidden=true}),onLeaveBack:()=>{hidden=false;gsap.to(cv,{opacity:1,duration:.4})}});
- ScrollTrigger.create({trigger:'#wall',start:'top 85%',onToggle:s=>gsap.to('#rings,#rays,#halo',{opacity:s.isActive?0:1,duration:.4})});
+ ScrollTrigger.create({trigger:'#wall',start:'top 45%',onEnter:()=>{gsap.killTweensOf(cv);gsap.to(cv,{opacity:0,duration:.35,overwrite:true,onComplete:()=>{hidden=true}});gsap.to('#rings,#rays,#halo',{opacity:0,duration:.35,overwrite:true})},onLeaveBack:()=>{hidden=false;gsap.killTweensOf(cv);gsap.to(cv,{opacity:1,duration:.35,overwrite:true});gsap.to('#rings,#rays,#halo',{opacity:1,duration:.35,overwrite:true})}});
  frame();
 }
 start();
